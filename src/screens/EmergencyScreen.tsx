@@ -10,8 +10,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import PageBackground from '../components/PageBackground';
 import { Card, FONT, GEAR_CLEARANCE, INK, ScreenHeader, shadow } from '../components/ScreenParts';
 
@@ -81,7 +80,10 @@ function HelpTile({
 export default function EmergencyScreen() {
   // 911 button size comes straight from the screen height (no measuring)
   const { height } = useWindowDimensions();
-  const callSize = Math.round(Math.max(110, Math.min(170, height * 0.19)));
+  const insets = useSafeAreaInsets();
+  // Space left after the header (~170), the tiles + steps block (~345), and the page padding (~74)
+  const spaceLeft = height - insets.top - 170 - 345 - 74;
+  const callSize = Math.round(Math.max(110, Math.min(250, spaceLeft - 32)));
   const ringSize = callSize + 24;
 
   return (
