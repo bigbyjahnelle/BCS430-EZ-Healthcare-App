@@ -34,7 +34,15 @@
           ]
         }
       ],
-      "expo-splash-screen"
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/ez-logo.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#F7F8F3"
+        }
+      ]
     ],
     "android": {
       "package": "com.anonymous.ezhealthcare",

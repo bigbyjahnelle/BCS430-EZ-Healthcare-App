@@ -180,6 +180,8 @@ export default function RootLayout() {
                         <Stack.Screen name="messages" />
                         <Stack.Screen name="share" />
                         <Stack.Screen name="help" />
+                        <Stack.Screen name="emergency" />
+                        <Stack.Screen name="voice-settings" />
 
                         <Stack.Screen name="connect-epic" />
                         <Stack.Screen name="reminders" />

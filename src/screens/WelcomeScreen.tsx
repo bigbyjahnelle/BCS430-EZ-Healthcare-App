@@ -1,181 +1,263 @@
 import { Ionicons } from '@react-native-vector-icons/ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import type { ComponentProps } from 'react';
+import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import PageBackground from '../components/PageBackground';
-import {
-    BLUE,
-    BORDER,
-    CARD_GRADIENT,
-    Card,
-    FONT,
-    GREEN,
-    INK,
-    shadow,
-} from '../components/ScreenParts';
-import { DataMode, getDataMode, selectDataMode } from '../services/dataMode';
+import { Card, FONT, INK, ScreenHeader, shadow } from '../components/ScreenParts';
 
-const SELECTED_GRADIENT = ['#E4F4EE', '#D9F0E8'] as const;
+type IconName = ComponentProps<typeof Ionicons>['name'];
 
-export default function WelcomeScreen() {
-    const router = useRouter();
-    const [choice, setChoice] = useState<DataMode>(getDataMode());
+const RED_GRADIENT = ['#FF5547', '#D91E18'] as const;
+const GREEN_GRADIENT = ['#19B58C', '#00906F'] as const;
+const BLUE_GRADIENT = ['#2F86C6', '#0B5394'] as const;
 
-    return (
-        <PageBackground>
-            <SafeAreaView style={styles.screen}>
-                <ScrollView
-                    contentContainerStyle={styles.content}
-                    showsVerticalScrollIndicator={false}
+async function callNumber(display: string, digits: string) {
+  try {
+    await Linking.openURL(`tel:${digits}`);
+  } catch {
+    Alert.alert('Unable to place the call', `Please dial ${display} on your phone.`);
+  }
+}
+
+// Bright colored call tile: icon, name, and the number on a white pill (all centered)
+function HelpTile({
+  icon,
+  title,
+  detail,
+  display,
+  digits,
+  colors,
+}: {
+  icon: IconName;
+  title: string;
+  detail: string;
+  display: string;
+  digits: string;
+  colors: readonly [string, string];
+}) {
+  return (
+    <Pressable
+      style={styles.tileShadow}
+      accessibilityRole="button"
+      accessibilityLabel={`Call ${title}, ${display}`}
+      onPress={() => void callNumber(display, digits)}
+    >
+      <LinearGradient
+        colors={colors}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.tile}
+      >
+        <View style={styles.tileIcon}>
+          <Ionicons name={icon} size={24} color={colors[1]} accessible={false} />
+        </View>
+        <Text style={styles.tileTitle}>{title}</Text>
+        <Text style={styles.tileDetail}>{detail}</Text>
+        <View style={styles.numberPill}>
+          <Text
+            style={[styles.numberText, { color: colors[1] }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.7}
+          >
+            {display}
+          </Text>
+        </View>
+      </LinearGradient>
+    </Pressable>
+  );
+}
+
+export default function EmergencyScreen() {
+  // The 911 button fills whatever space is left after the tiles and instructions
+  const [heroH, setHeroH] = useState(0);
+  const callSize = Math.max(100, Math.min(170, heroH - 28));
+  const ringSize = callSize + 24;
+
+  return (
+    <PageBackground>
+      <SafeAreaView style={styles.screen}>
+        {/* Header stays at the top */}
+        <View style={styles.headerWrap}>
+          <ScreenHeader title="Emergency" />
+        </View>
+
+        <View style={styles.content}>
+          {/* 911 button: takes the leftover space */}
+          <View style={styles.hero} onLayout={(e) => setHeroH(e.nativeEvent.layout.height)}>
+            <View
+              style={[
+                styles.ring,
+                { width: ringSize, height: ringSize, borderRadius: ringSize / 2 },
+              ]}
+            >
+              <Pressable
+                style={({ pressed }) => [styles.callShadow, pressed && { opacity: 0.9 }]}
+                accessibilityRole="button"
+                accessibilityLabel="Call 911 for emergency services"
+                onPress={() => void callNumber('911', '911')}
+              >
+                <LinearGradient
+                  colors={RED_GRADIENT}
+                  start={{ x: 0.2, y: 0 }}
+                  end={{ x: 0.8, y: 1 }}
+                  style={[
+                    styles.callCircle,
+                    { width: callSize, height: callSize, borderRadius: callSize / 2 },
+                  ]}
                 >
-                    <Image
-                        source={require('../../assets/images/ez-logo.png')}
-                        style={styles.logo}
-                        resizeMode="contain"
-                        accessibilityLabel="EZ Healthcare"
-                    />
+                  <Ionicons
+                    name="call"
+                    size={Math.round(callSize * 0.28)}
+                    color="#FFFFFF"
+                    accessible={false}
+                  />
+                  <Text style={[styles.callTitle, { fontSize: Math.round(callSize * 0.2) }]}>
+                    Call 911
+                  </Text>
+                  <Text style={styles.callSub}>Tap to call</Text>
+                </LinearGradient>
+              </Pressable>
+            </View>
+          </View>
 
-                    <Card style={styles.introCard}>
-                        <Text style={styles.title} accessibilityRole="header">
-                            Welcome to EZ Healthcare
-                        </Text>
-                        <Text style={styles.body}>
-                            Choose your data source. Both modes use the same screens.
-                        </Text>
-                    </Card>
+          {/* Two matching tiles side by side */}
+          <View style={styles.tileRow}>
+            <HelpTile
+              icon="heart"
+              title="Crisis Lifeline"
+              detail="Call or text, any time"
+              display="988"
+              digits="988"
+              colors={GREEN_GRADIENT}
+            />
+            <HelpTile
+              icon="flask"
+              title="Poison Control"
+              detail="Swallowed something harmful"
+              display="1-800-222-1222"
+              digits="18002221222"
+              colors={BLUE_GRADIENT}
+            />
+          </View>
 
-                    <View accessibilityRole="radiogroup" style={styles.choices}>
-                        {(['sample', 'api'] as const).map((value) => {
-                            const selected = choice === value;
-                            return (
-                                <Pressable
-                                    key={value}
-                                    accessibilityRole="radio"
-                                    accessibilityState={{ checked: selected }}
-                                    onPress={() => setChoice(value)}
-                                    style={styles.choiceShadow}
-                                >
-                                    <LinearGradient
-                                        colors={selected ? SELECTED_GRADIENT : CARD_GRADIENT}
-                                        style={[styles.choiceCard, selected && styles.choiceSelected]}
-                                    >
-                                        <View style={styles.choiceHeader}>
-                                            <Ionicons
-                                                name={selected ? 'radio-button-on' : 'radio-button-off'}
-                                                size={30}
-                                                color={selected ? GREEN : BLUE}
-                                                accessible={false}
-                                            />
-                                            <Text style={styles.cardTitle}>
-                                                {value === 'sample' ? 'Sample Data Mode' : 'API Mode'}
-                                            </Text>
-                                        </View>
-                                        <Text style={styles.choiceBody}>
-                                            {value === 'sample'
-                                                ? 'Fictional records bundled with this app. Sample records work without a local backend. No Epic sign-in needed.'
-                                                : 'Request records from Epic’s sandbox. Epic sign-in and internet access are required.'}
-                                        </Text>
-                                    </LinearGradient>
-                                </Pressable>
-                            );
-                        })}
-                    </View>
-
-                    <Pressable
-                        style={styles.button}
-                        accessibilityRole="button"
-                        onPress={() => {
-                            selectDataMode(choice);
-                            router.replace('/home');
-                        }}
-                    >
-                        <Text style={styles.buttonText}>Continue</Text>
-                    </Pressable>
-
-                    <View style={styles.notice}>
-                        <Text style={styles.noticeText}>
-                            Both modes are for testing. Changing modes clears the app’s current connection.
-                        </Text>
-                    </View>
-                </ScrollView>
-            </SafeAreaView>
-        </PageBackground>
-    );
+          {/* What to say: same width as the tiles, same 12px gap above it */}
+          <Card style={styles.tipsCard}>
+            <Text style={styles.tipsTitle}>When you call</Text>
+            <Text style={styles.tip}>• Say where you are (address or nearby landmark).</Text>
+            <Text style={styles.tip}>• Say what happened and who needs help.</Text>
+            <Text style={styles.tip}>• Stay on the line until they tell you to hang up.</Text>
+          </Card>
+        </View>
+      </SafeAreaView>
+    </PageBackground>
+  );
 }
 
 const styles = StyleSheet.create({
-    screen: { flex: 1 },
-    content: {
-        flexGrow: 1,
-        justifyContent: 'center',
-        paddingHorizontal: 20,
-        paddingVertical: 16,
-        gap: 16,
-        width: '100%',
-        maxWidth: 540,
-        alignSelf: 'center',
-    },
-    logo: { width: 130, height: 130, alignSelf: 'center' },
-    introCard: { gap: 8, alignItems: 'center' },
-    title: {
-        fontFamily: FONT,
-        fontSize: 28,
-        fontWeight: '800',
-        color: INK,
-        textAlign: 'center',
-    },
-    body: { fontSize: 18, color: '#2E3A42', lineHeight: 26, textAlign: 'center' },
-    choices: { gap: 14 },
-    choiceShadow: {
-        borderRadius: 24,
-        backgroundColor: '#F7F8F3',
-        ...shadow,
-    },
-    choiceCard: {
-        padding: 18,
-        gap: 8,
-        borderRadius: 24,
-        borderWidth: 1.5,
-        borderColor: BORDER,
-        overflow: 'hidden',
-    },
-    choiceSelected: { borderColor: GREEN, borderWidth: 2.5 },
-    choiceHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-    cardTitle: {
-        flex: 1,
-        fontFamily: FONT,
-        fontSize: 22,
-        fontWeight: '800',
-        color: INK,
-    },
-    choiceBody: { fontSize: 17, color: '#2E3A42', lineHeight: 24 },
-    button: {
-        minHeight: 60,
-        paddingHorizontal: 16,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderRadius: 18,
-        backgroundColor: BLUE,
-        ...shadow,
-        shadowOpacity: 0.3,
-        elevation: 6,
-    },
-    buttonText: {
-        fontFamily: FONT,
-        fontSize: 20,
-        fontWeight: '800',
-        letterSpacing: 0.5,
-        color: '#FFFFFF',
-    },
-    notice: {
-        padding: 14,
-        borderRadius: 18,
-        backgroundColor: '#E7F2EC',
-        borderWidth: 1.5,
-        borderColor: '#B9DCC8',
-    },
-    noticeText: { fontSize: 16, lineHeight: 23, color: '#18533F', textAlign: 'center' },
+  screen: { flex: 1 },
+  headerWrap: {
+    width: '100%',
+    maxWidth: 540,
+    alignSelf: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 8,
+  },
+  content: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 540,
+    alignSelf: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 4,
+    paddingBottom: 16,
+    gap: 12,
+  },
+
+  // 911 area (flexes to fill)
+  hero: {
+    flex: 1,
+    minHeight: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ring: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255, 85, 71, 0.2)',
+  },
+  callShadow: {
+    borderRadius: 100,
+    ...shadow,
+    shadowColor: '#D91E18',
+    shadowOpacity: 0.45,
+    shadowRadius: 12,
+    elevation: 10,
+  },
+  callCircle: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+    borderWidth: 4,
+    borderColor: '#FFFFFF',
+  },
+  callTitle: { fontFamily: FONT, fontWeight: '800', color: '#FFFFFF' },
+  callSub: { fontSize: 14, fontWeight: '600', color: '#FFFFFF' },
+
+  // Two tiles side by side
+  tileRow: { flexDirection: 'row', gap: 12 },
+  tileShadow: {
+    flex: 1,
+    borderRadius: 24,
+    backgroundColor: '#F7F8F3',
+    ...shadow,
+  },
+  tile: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 3,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    borderRadius: 24,
+    overflow: 'hidden',
+  },
+  tileIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FFFFFF',
+  },
+  tileTitle: {
+    fontFamily: FONT,
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    textAlign: 'center',
+  },
+  tileDetail: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 17,
+    color: '#FFFFFF',
+    textAlign: 'center',
+  },
+  numberPill: {
+    alignSelf: 'stretch',
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+  },
+  numberText: { fontFamily: FONT, fontSize: 17, fontWeight: '800', textAlign: 'center' },
+
+  // Instructions box: compact so it fits, same look as the original card
+  tipsCard: { gap: 4, paddingVertical: 12, paddingHorizontal: 16 },
+  tipsTitle: { fontFamily: FONT, fontSize: 20, fontWeight: '800', color: INK },
+  tip: { fontSize: 16, lineHeight: 22, color: INK },
 });

@@ -1,6 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Text, View } from 'react-native';
-import { Card, PrimaryButton } from '../components/ScreenParts';
+import { Pressable, StyleSheet, Text, View } from 'react-native';import { Card, PrimaryButton } from '../components/ScreenParts';
 import { RecordsPage, recordStyles } from '../components/RecordsPage';
 import { useDataMode } from '../services/dataMode';
 
@@ -10,7 +9,7 @@ export default function HelpScreen() {
     const router = useRouter();
     const mode = useDataMode();
     const isSample = mode === 'sample';
-
+ 
     const topics: HelpTopic[] = [
         {
             question: 'How do I find what I need?',

@@ -44,6 +44,7 @@ const BORDER = '#A9C2D6';
 const CARD_GRADIENT = ['#FFFFFF', '#F3F7F4'] as const;
 const SPHERE_GRADIENT = ['#5FBDEB', '#2F86C6', '#0B5394', '#073A6E'] as const;
 const RING_GRADIENT = [BLUE, GREEN, YELLOW] as const; // the ring around the logo
+const EMERGENCY_GRADIENT = ['#FF5547', '#D91E18'] as const;
 
 // ---------- Fonts ----------
 // true  = serif headings like the design picture
@@ -62,6 +63,10 @@ const ICON_SIZE = 44;
 
 // How long "Keep Scrolling" takes to fade out / back in (milliseconds)
 const FADE_MS = 700;
+
+// How long the cream header bar takes to fade in / out when you start / stop scrolling (milliseconds)
+// Bigger number = slower, gentler fade.
+const HEADER_FADE_MS = 500;
 
 // true  = Profile / Log Out stay at the top while you scroll
 // false = they scroll away with the page (Settings / Help always stay at the bottom)
@@ -205,6 +210,20 @@ export default function HomeScreen() {
   const [viewH, setViewH] = useState(0);
   const [scrolled, setScrolled] = useState(false);
   const [atEnd, setAtEnd] = useState(false);
+
+  // Cream header bar: fades in slowly when you start scrolling, and back out at the top
+  const headerOpacity = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const fade = Animated.timing(headerOpacity, {
+      toValue: scrolled ? 1 : 0,
+      duration: HEADER_FADE_MS,
+      easing: Easing.inOut(Easing.ease),
+      useNativeDriver: false, // background colors can't use the native driver
+    });
+    fade.start();
+    return () => fade.stop();
+  }, [scrolled, headerOpacity]);
 
   // "Keep Scrolling" fades out at the bottom and fades back in when you scroll up
   const hintOpacity = useRef(new Animated.Value(1)).current;
@@ -452,22 +471,62 @@ export default function HomeScreen() {
           </View>
 
           {renderServices(MORE_SERVICES)}
+
+          {/* Emergency: last thing on the page */}
+          <Pressable
+              style={styles.emergencyShadow}
+              accessibilityRole="button"
+              accessibilityLabel="Emergency. Tap for emergency help."
+              onPress={() => router.push('/emergency')}
+          >
+            <LinearGradient
+                colors={EMERGENCY_GRADIENT}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.emergencyCard}
+            >
+              <Ionicons name="warning" size={36} color="#FFFFFF" accessible={false} />
+              <View style={styles.emergencyTextWrap}>
+                <Text style={styles.emergencyTitle}>Emergency</Text>
+                <Text style={styles.emergencySub}>Call 911 and other urgent help</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={28} color="#FFFFFF" accessible={false} />
+            </LinearGradient>
+          </Pressable>
         </ScrollView>
 
-        {/* Top bar (stays in place) */}
+        {/* Top bar (stays in place); its cream background fades in when you start scrolling */}
         {STICKY_TOP_BUTTONS ? (
-            <View
-                style={[
-                  styles.topBar,
-                  {
-                    paddingTop: insets.top,
-                    backgroundColor: scrolled ? '#FBF9F2' : 'transparent',
-                    borderBottomWidth: scrolled ? 1 : 0,
-                  },
-                ]}
-            >
-              {topRow}
-            </View>
+            <>
+              <Animated.View
+                  style={[
+                    styles.topBar,
+                    {
+                      paddingTop: insets.top,
+                      backgroundColor: headerOpacity.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: ['rgba(251, 249, 242, 0)', 'rgba(251, 249, 242, 1)'],
+                      }),
+                    },
+                  ]}
+              >
+                {topRow}
+              </Animated.View>
+
+              {/* Soft taper: its own layer, sitting right under the bar */}
+              <Animated.View
+                  pointerEvents="none"
+                  style={[
+                    styles.topBarEdge,
+                    { top: insets.top + TOP_BAR_HEIGHT, opacity: headerOpacity },
+                  ]}
+              >
+                <LinearGradient
+                    colors={['rgba(251, 249, 242, 1)', 'rgba(251, 249, 242, 0)']}
+                    style={StyleSheet.absoluteFill}
+                />
+              </Animated.View>
+            </>
         ) : null}
 
         {/* Bottom bar (always stays in place) */}
@@ -557,7 +616,14 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
-    borderBottomColor: '#FBF9F2',
+  },
+
+  // Soft taper under the top bar (height = how far the fade reaches below the bar)
+  topBarEdge: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    height: 12,
   },
 
   bottomBar: {
@@ -682,6 +748,46 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '800',
     color: '#FFFFFF',
+  },
+
+  // Emergency card at the end of the page
+  emergencyShadow: {
+    borderRadius: 24,
+    backgroundColor: '#F7F8F3',
+    marginTop: 6,
+    ...shadow,
+    shadowColor: '#D91E18',
+    shadowOpacity: 0.3,
+  },
+
+  emergencyCard: {
+    minHeight: 84,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingVertical: 14,
+    paddingHorizontal: 18,
+    borderRadius: 24,
+    borderWidth: 2.5,
+    borderColor: '#FFFFFF',
+    overflow: 'hidden',
+  },
+
+  emergencyTextWrap: {
+    flex: 1,
+  },
+
+  emergencyTitle: {
+    fontFamily: FONT,
+    fontSize: 26,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+
+  emergencySub: {
+    fontSize: 16,
+    color: '#FFFFFF',
+    marginTop: 2,
   },
 
   // Cards
