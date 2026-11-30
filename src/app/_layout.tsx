@@ -1,3 +1,5 @@
+import '../services/applyDisplaySettings';
+import ReminderBanner from '../components/ReminderBanner';
 import type { Session } from '@supabase/supabase-js';
 import * as Notifications from 'expo-notifications';
 import {
@@ -197,6 +199,7 @@ export default function RootLayout() {
                     </Stack.Protected>
                 </Stack>
             )}
+            <ReminderBanner />
         </SafeAreaProvider>
     );
 }

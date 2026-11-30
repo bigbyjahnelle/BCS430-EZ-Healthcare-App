@@ -3,6 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import type { ComponentProps, ComponentRef } from 'react';
+
 import {
   Alert,
   Animated,
@@ -31,6 +32,7 @@ import { modeLabel, useDataMode } from '../services/dataMode';
 import { useScreenSummary, useStopReadingOnLeave } from '../services/screenSummary';
 import { stopSpeaking, useIsReading, useVoiceSettings } from '../services/voiceSettings';
 import { logout } from '../services/logout';
+import { useDisplaySettings } from '../services/displaySettings';
 
 // ---------- Colors (taken from the EZ logo) ----------
 const BLUE = '#0B5394';
@@ -180,6 +182,10 @@ function CornerButton({
 
 export default function HomeScreen() {
   const mode = useDataMode();
+  const display = useDisplaySettings();
+  const onePage = display.homeLayout !== 'standard'; // grid or list: everything on one screen
+  const listMode = display.homeLayout === 'onePageList';
+  const wide = display.textScale >= 1.25; // big text: one tile per row
   const router = useRouter();
   const [askOpen, setAskOpen] = useState(false);
   const { commandsEnabled } = useVoiceSettings();
@@ -265,12 +271,12 @@ export default function HomeScreen() {
           return (
               <Pressable
                   key={service.title}
-                  style={[styles.cardShadow, styles.gridItem]}
+                  style={[styles.cardShadow, styles.gridItem, wide && styles.gridItemWide]}
                   accessibilityRole="button"
                   accessibilityLabel={service.title}
                   onPress={() => openService(service)}
               >
-                <LinearGradient colors={CARD_GRADIENT} style={styles.gridCard}>
+                <LinearGradient colors={CARD_GRADIENT} style={[styles.gridCard, display.highContrast && styles.strongBorder]}>
                   <View style={[styles.iconCircle, { backgroundColor: tone.tint }]}>
                     <Ionicons
                         name={service.icon}
@@ -297,6 +303,144 @@ export default function HomeScreen() {
         })}
       </View>
   );
+
+  // One-screen layouts (grid or list): everything fits with no scrolling
+  const ONE_GAP = 10;
+  const ONE_ASK_H = 68;
+  const ONE_SMALL_H = 36;
+  const ONE_EMERGENCY_H = 56;
+  const oneAvail = Math.max(0, viewH - topSpace - bottomBarTotal - 8);
+  const oneRowCount = listMode ? 8 : 4;
+  const oneMinRow = listMode ? 40 : 58;
+  const oneFixed = ONE_ASK_H + ONE_SMALL_H + ONE_EMERGENCY_H + ONE_GAP * (oneRowCount + 2);
+  const oneRowH = Math.max(oneMinRow, Math.floor((oneAvail - oneFixed) / oneRowCount));
+  const oneNeeded = oneFixed + oneRowH * oneRowCount;
+  // Only scrolls if the phone is too short to fit everything
+  const oneOverflow = onePage && viewH > 0 && oneNeeded > oneAvail + 2;
+
+  const renderOnePage = () => {
+    const all = [...MAIN_SERVICES, ...MORE_SERVICES];
+    const border = display.highContrast ? styles.strongBorder : null;
+    const rows = listMode
+      ? all.map((service) => [service])
+      : [all.slice(0, 2), all.slice(2, 4), all.slice(4, 6), all.slice(6, 8)];
+
+    return (
+      <View style={{ height: Math.max(oneAvail, oneNeeded), gap: ONE_GAP }}>
+        <Pressable
+          style={[styles.cardShadow, { height: ONE_ASK_H }]}
+          accessibilityRole="button"
+          accessibilityLabel="Ask EZ. Tap to speak."
+          onPress={openAskEz}
+        >
+          <LinearGradient
+            colors={CARD_GRADIENT}
+            style={[styles.gridCard, border, { minHeight: 0, flexDirection: 'row', gap: 14, justifyContent: 'flex-start', paddingHorizontal: 16 }]}
+          >
+            <LinearGradient
+              colors={SPHERE_GRADIENT}
+              style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}
+            >
+              <Ionicons name="mic-outline" size={28} color="#FFFFFF" accessible={false} />
+            </LinearGradient>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: FONT, fontSize: 22, fontWeight: '800', color: INK }}>Ask EZ</Text>
+              <Text style={{ fontSize: 16, color: '#2E3A42' }}>Tap to speak</Text>
+            </View>
+          </LinearGradient>
+        </Pressable>
+
+        {reading ? (
+          <Pressable
+            style={[styles.stopReading, { height: ONE_SMALL_H, minHeight: 0, paddingVertical: 0 }]}
+            accessibilityRole="button"
+            accessibilityLabel="Stop reading"
+            onPress={stopSpeaking}
+          >
+            <Ionicons name="stop" size={22} color="#FFFFFF" accessible={false} />
+            <Text style={styles.stopReadingText}>Stop Reading</Text>
+          </Pressable>
+        ) : (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/welcome')}
+            style={[styles.modeLink, { height: ONE_SMALL_H, justifyContent: 'center' }]}
+          >
+            <Text style={styles.modeLinkText}>{modeLabel(mode)} · Change</Text>
+          </Pressable>
+        )}
+
+        {rows.map((row, i) => (
+          <View key={i} style={{ flexDirection: 'row', gap: ONE_GAP, height: oneRowH }}>
+            {row.map((service) => {
+              const tone = TONES[service.tone];
+              const circle = listMode ? 30 : 40;
+              return (
+                <Pressable
+                  key={service.title}
+                  style={[styles.cardShadow, { flex: 1 }]}
+                  accessibilityRole="button"
+                  accessibilityLabel={service.title}
+                  onPress={() => openService(service)}
+                >
+                  <LinearGradient
+                    colors={CARD_GRADIENT}
+                    style={[
+                      styles.gridCard,
+                      border,
+                      {
+                        minHeight: 0,
+                        flexDirection: 'row',
+                        gap: 10,
+                        justifyContent: 'flex-start',
+                        paddingVertical: 4,
+                        paddingHorizontal: 10,
+                      },
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.iconCircle,
+                        { width: circle, height: circle, borderRadius: circle / 2, backgroundColor: tone.tint },
+                      ]}
+                    >
+                      <Ionicons name={service.icon} size={listMode ? 20 : 24} color={tone.fg} accessible={false} />
+                    </View>
+                    <Text style={[styles.cardTitle, { flex: 1, textAlign: 'left', fontSize: 18 }]}>
+                      {service.title}
+                    </Text>
+                    {listMode ? (
+                      <Ionicons name="chevron-forward-outline" size={20} color={INK} accessible={false} />
+                    ) : null}
+                  </LinearGradient>
+                </Pressable>
+              );
+            })}
+          </View>
+        ))}
+
+        <Pressable
+          style={[styles.emergencyShadow, { height: ONE_EMERGENCY_H }]}
+          accessibilityRole="button"
+          accessibilityLabel="Emergency. Tap for emergency help."
+          onPress={() => router.push('/emergency')}
+        >
+          <LinearGradient
+            colors={EMERGENCY_GRADIENT}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={[styles.emergencyCard, { flex: 1, paddingVertical: 0 }]}
+          >
+            <Ionicons name="warning" size={28} color="#FFFFFF" accessible={false} />
+            <View style={styles.emergencyTextWrap}>
+              <Text style={styles.emergencyTitle}>Emergency</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={26} color="#FFFFFF" accessible={false} />
+          </LinearGradient>
+        </Pressable>
+      </View>
+    );
+  };
 
   const topRow = (
       <View style={styles.topRow}>
@@ -336,6 +480,7 @@ export default function HomeScreen() {
       <PageBackground>
         <ScrollView
             ref={scrollRef}
+            scrollEnabled={!onePage || oneOverflow}
             contentContainerStyle={[
               styles.content,
               {
@@ -357,6 +502,8 @@ export default function HomeScreen() {
               }
             }}
         >
+          {onePage ? renderOnePage() : (
+          <>
           {/* First screen */}
           <View style={[styles.firstScreen, { minHeight: Math.max(0, firstScreenHeight - 150) }]}>
             {!STICKY_TOP_BUTTONS ? topRow : null}
@@ -493,6 +640,8 @@ export default function HomeScreen() {
               <Ionicons name="chevron-forward" size={28} color="#FFFFFF" accessible={false} />
             </LinearGradient>
           </Pressable>
+          </>
+          )}
         </ScrollView>
 
         {/* Top bar (stays in place); its cream background fades in when you start scrolling */}
@@ -893,6 +1042,15 @@ const styles = StyleSheet.create({
   gridItem: {
     flexBasis: '47%',
     flexGrow: 1,
+  },
+
+  gridItemWide: {
+    flexBasis: '100%',
+  },
+
+  strongBorder: {
+    borderColor: '#000000',
+    borderWidth: 3,
   },
 
   gridCard: {

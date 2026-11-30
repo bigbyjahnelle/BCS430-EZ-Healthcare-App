@@ -6,6 +6,7 @@ import type { ComponentProps } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import PageBackground from '../components/PageBackground';
+import { useDisplaySettings } from '../services/displaySettings';
 
 // Colors (taken from the EZ logo)
 const BLUE = '#0B5394';
@@ -24,8 +25,8 @@ const FONT = USE_SERIF ? SERIF : undefined;
 const CORNER_CIRCLE = 72;
 
 // Smallest height each card row can shrink to (the cards stretch bigger on tall phones)
-const GRID_ROW_MIN = 222;
-const LIST_ROW_MIN = 84;
+const GRID_ROW_MIN = 190;
+const LIST_ROW_MIN = 72;
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 type Tone = 'blue' | 'green' | 'yellow';
@@ -130,7 +131,10 @@ function CornerButton({
 
 export default function AccessibilityScreen() {
   const router = useRouter();
-  const [isGridLayout, setIsGridLayout] = useState(true);
+  const display = useDisplaySettings();
+  // Big text starts in the one-per-row list so long words never get squeezed; the Layout button still switches
+  const [gridPref, setGridPref] = useState<boolean | null>(null);
+  const isGridLayout = gridPref ?? display.textScale < 1.2;
 
   const openCategory = (category: Category) => {
     // Voice & Communication opens its own settings page instead of the general category page - RD
@@ -181,7 +185,7 @@ export default function AccessibilityScreen() {
                   label="Layout"
                   icon={isGridLayout ? 'grid-outline' : 'list-outline'}
                   accessibilityLabel="Toggle layout"
-                  onPress={() => setIsGridLayout((prev) => !prev)}
+                  onPress={() => setGridPref(!isGridLayout)}
               />
             </View>
 
@@ -203,15 +207,17 @@ export default function AccessibilityScreen() {
                                   <View style={[styles.gridCardIconCircle, { backgroundColor: tone.tint }]}>
                                     <Ionicons
                                         name={category.icon}
-                                        size={40}
+                                        size={36}
                                         color={tone.fg}
                                         accessible={false}
                                     />
                                   </View>
 
-                                  <Text style={styles.gridCardTitle}>{category.title}</Text>
+                                  <Text style={styles.gridCardTitle} adjustsFontSizeToFit={false}>
+                                    {category.title}
+                                  </Text>
 
-                                  <Text style={styles.gridCardDescription}>
+                                  <Text style={styles.gridCardDescription} adjustsFontSizeToFit={false}>
                                     {category.description}
                                   </Text>
 
@@ -253,9 +259,11 @@ export default function AccessibilityScreen() {
                             </View>
 
                             <View style={styles.cardTextBlock}>
-                              <Text style={styles.cardTitle}>{category.title}</Text>
+                              <Text style={styles.cardTitle} adjustsFontSizeToFit={false}>
+                                {category.title}
+                              </Text>
 
-                              <Text style={styles.cardDescription}>
+                              <Text style={styles.cardDescription} adjustsFontSizeToFit={false}>
                                 {category.description}
                               </Text>
                             </View>
@@ -374,8 +382,8 @@ const styles = StyleSheet.create({
     minHeight: 130,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 10,
-    padding: 18,
+    gap: 8,
+    padding: 12,
     borderRadius: 24,
     borderWidth: 1.5,
     borderColor: BORDER,
@@ -383,16 +391,16 @@ const styles = StyleSheet.create({
   },
 
   gridCardIconCircle: {
-    width: 80,
-    height: 80,
-    borderRadius: 35,
+    width: 68,
+    height: 68,
+    borderRadius: 34,
     alignItems: 'center',
     justifyContent: 'center',
   },
 
   gridCardTitle: {
     fontFamily: FONT,
-    fontSize: 19,
+    fontSize: 18,
     fontWeight: '700',
     color: '#0B2236',
     textAlign: 'center',

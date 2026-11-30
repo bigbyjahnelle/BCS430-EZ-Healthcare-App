@@ -9,6 +9,7 @@ import type { StyleProp, ViewStyle } from 'react-native';
 import { useScreenTitle } from '../services/screenSummary';
 import { stopSpeaking, useIsReading, useVoiceSettings } from '../services/voiceSettings';
 import AskEzPanel from './AskEzPanel';
+import { useDisplaySettings } from '../services/displaySettings';
 
 // Shared look for the inner pages (same colors, fonts and buttons as Home)
 
@@ -72,9 +73,9 @@ export function ScreenHeader({ title }: { title: string }) {
           <Text
               style={styles.topRowTitle}
               accessibilityRole="header"
-              numberOfLines={1}
+              numberOfLines={2}
               adjustsFontSizeToFit
-              minimumFontScale={0.7}
+              minimumFontScale={0.6}
           >
             {title}
           </Text>
@@ -133,9 +134,13 @@ export function Card({
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
+  const { highContrast } = useDisplaySettings();
   return (
       <View style={styles.cardShadow}>
-        <LinearGradient colors={CARD_GRADIENT} style={[styles.card, style]}>
+        <LinearGradient
+          colors={CARD_GRADIENT}
+          style={[styles.card, style, highContrast && { borderColor: '#000000', borderWidth: 3 }]}
+        >
           {children}
         </LinearGradient>
       </View>
